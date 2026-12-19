@@ -22,6 +22,7 @@ Deno.serve(async (req) => {
   let q = "";
   try { q = String((await req.json()).q ?? "").trim().slice(0, 300); } catch { /* bad body */ }
   if (!q) return json({ error: "empty" }, 400);
+  if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ error: "no_api_key" }, 503);
 
   const { data: ok, error } = await db.rpc("rk_take_search", { daily_limit: DAILY_LIMIT });
   if (error) return json({ error: "limit check failed" }, 500);
