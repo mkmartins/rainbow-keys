@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rainbow Keys</title>
+<meta name="claude:search" content="Rainbow Keys is a piano jam app for young teens. Paste a YouTube link or a song name and AI finds the song's key, then a rainbow keyboard shows which scale to play along with: the full scale, the pentatonic or the blues scale. It also has practice songs with play-along, a song maker and MIDI keyboard support. Bold brutalist look with thick black borders and bright flat colors, with a short dedication under the title.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111111);--ink:light-dark(#000000,#f5f5f5);--mute:light-dark(#555555,#b5b5b5);--soft:light-dark(#f1f1f1,#1d1d1d);--white:light-dark(#ffffff,#f5f5f5);--black:#000;
+--d1:#ff3b3b;--d2:#ff8a00;--d3:#ffd400;--d4:#00c853;--d5:#00a3ff;--d6:#4b3bff;--d7:#b23bff;--bn:#ff2fa8;--b:3px solid var(--ink);--sh:5px 5px 0 var(--ink)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;margin:0;line-height:1.05}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--d6);outline-offset:3px}
+a{color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+.btn{min-height:48px;padding:0 20px;border:var(--b);box-shadow:var(--sh);background:var(--c,var(--bg));color:var(--fg,var(--ink));font-weight:800;transition:transform .08s,box-shadow .08s}
+.btn:active,.btn[aria-pressed=true]{transform:translate(4px,4px);box-shadow:1px 1px 0 var(--ink)}
+.chip{min-width:44px;min-height:44px;padding:0 10px;border:var(--b);background:var(--bg);font-weight:800}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap tw">
+    <h1 class="logo">RAINBOW<br>KEYS</h1>
+    <p class="tag">Paste a song. Get its key. Jam the scale.</p>
+  </div>
+  <div class="rb" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <p class="ded"><span class="wrap">This app was made for Elena, Jasmine, and Luiza. You’re amazing</span></p>
+</header>
+<style>
+.top{border-bottom:var(--b)}
+.tw{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;padding-top:22px;padding-bottom:16px}
+.logo{font-size:clamp(44px,9vw,84px);letter-spacing:-1px}
+.tag{margin:0;font-weight:800;font-size:clamp(18px,2.6vw,24px);max-width:16ch;text-align:right}
+.rb{display:grid;grid-template-columns:repeat(7,1fr);height:14px;border-top:var(--b)}
+.rb i:nth-child(1){background:var(--d1)}.rb i:nth-child(2){background:var(--d2)}.rb i:nth-child(3){background:var(--d3)}.rb i:nth-child(4){background:var(--d4)}.rb i:nth-child(5){background:var(--d5)}.rb i:nth-child(6){background:var(--d6)}.rb i:nth-child(7){background:var(--d7)}
+.ded{margin:0;border-top:var(--b);background:var(--ink);color:var(--bg);font-weight:800;font-size:15px}
+.ded span{display:block;padding-top:8px;padding-bottom:8px}
+@media(max-width:600px){.tag{text-align:left}}
+</style>
+
+<section class="wrap find" aria-label="Find a song's key">
+  <form id="fForm" class="fbox">
+    <label for="q" class="fl">YouTube link or song name</label>
+    <div class="frow">
+      <input id="q" name="q" autocomplete="off" placeholder="https://youtube.com/watch?v=...  or  Song title, Artist">
+      <button class="btn" id="fBtn" type="submit" style="--c:var(--d3);--fg:#000">Find the key</button>
+    </div>
+    <p class="fmsg" id="fMsg" aria-live="polite"></p>
+  </form>
+  <div class="res" id="res" hidden>
+    <div class="rhead">
+      <div>
+        <p class="rsong" id="rSong"></p>
+        <h2 class="rkey" id="rKey"></h2>
+      </div>
+      <span class="conf" id="rConf"></span>
+    </div>
+    <p class="rnote" id="rNote"></p>
+    <p class="rplay"><a class="btn yt" id="rYt" target="_blank" rel="noopener" style="--c:var(--d1);--fg:#fff">Play it on YouTube</a> <span class="ytn">Opens in a new tab. Keep it playing and come back here to jam.</span></p>
+    <p class="rsrc" id="rSrc"></p>
+  </div>
+</section>
+<style>
+.find{padding-top:28px}
+.fbox{display:grid;gap:8px}
+.fl{font-weight:800}
+.frow{display:flex;flex-wrap:wrap;gap:12px}
+#q{flex:1 1 320px;min-height:56px;padding:0 16px;font:inherit;font-size:17px;border:var(--b);background:var(--bg);color:var(--ink);box-shadow:var(--sh)}
+.fmsg{margin:4px 0 0;color:var(--mute);font-weight:700}
+.fmsg:empty{display:none}
+.res{margin-top:20px;border:var(--b);box-shadow:var(--sh);padding:18px 20px;background:var(--soft)}
+.rhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:start;gap:10px}
+.rsong{margin:0;font-weight:800}
+.rkey{font-size:clamp(36px,7vw,60px)}
+.conf{border:var(--b);padding:2px 10px;font-weight:800;font-size:14px;background:var(--bg)}
+.rnote{margin:8px 0 0;max-width:60ch}
+.rplay{margin:14px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.yt{display:inline-flex;align-items:center;text-decoration:none}
+.ytn{font-size:14px;color:var(--mute)}
+.rsrc{margin:8px 0 0;font-size:14px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 14px}
+.load{display:inline-block;width:14px;height:14px;border:3px solid var(--ink);border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+
+<main class="wrap stage">
+  <div class="tabs" role="group" aria-label="What to show">
+    <button class="chip" id="vJam" data-v="jam">Jam a scale</button>
+    <button class="chip" id="vSong" data-v="song">Practice songs</button>
+  </div>
+
+  <div id="jamBar" class="bar">
+    <div class="row" id="tonics" role="group" aria-label="Key"></div>
+    <div class="row">
+      <div class="row" id="modes" role="group" aria-label="Major or minor"><button class="chip" data-v="major">Major</button><button class="chip" data-v="minor">Minor</button></div>
+      <div class="row" id="scales" role="group" aria-label="Scale"><button class="chip" data-v="pent">Pentatonic · 5</button><button class="chip" data-v="full">Full scale · 7</button><button class="chip" data-v="blues">Blues · 6</button></div>
+    </div>
+    <h2 id="jTitle" class="stitle"></h2>
+    <p id="jText" class="stext"></p>
+  </div>
+
+  <div id="songBar" class="bar" hidden>
+    <div class="shelf" id="shelf"></div>
+    <div class="sh2">
+      <div><h2 id="title" class="stitle"></h2><p id="sub" class="stext"></p></div>
+      <div class="row" id="keys" role="group" aria-label="Key"></div>
+    </div>
+    <button class="chip ed" id="edit" hidden>Edit this song</button>
+    <div class="lane" id="lane" aria-live="polite"></div>
+  </div>
+
+  <div class="kbwrap" id="kbwrap"><div class="kb" id="kb"></div></div>
+
+  <div class="controls">
+    <button class="btn" id="hear" style="--c:var(--d5);--fg:#fff">Hear the scale</button>
+    <button class="btn" id="listen" style="--c:var(--d5);--fg:#fff">Listen</button>
+    <button class="btn" id="play" style="--c:var(--d1);--fg:#fff">Play along</button>
+    <button class="btn" id="hint" style="--c:var(--d4);--fg:#000" hidden>Hint</button>
+    <div class="row" id="tempo" role="group" aria-label="Speed"><button class="chip" data-v="70">Slow</button><button class="chip" data-v="100">Medium</button><button class="chip" data-v="132">Fast</button></div>
+    <div class="row" id="labels" role="group" aria-label="Key labels"><button class="chip" data-v="num">1 2 3</button><button class="chip" data-v="abc">C D E</button></div>
+  </div>
+  <p class="help"><span id="help"></span> <button class="chip mid" id="midi">Connect a MIDI keyboard</button> <span id="midiSt"></span></p>
+</main>
+<style>
+.stage{padding-top:36px}
+.tabs{display:flex;gap:0;margin-bottom:18px}
+.tabs .chip{min-height:52px;padding:0 18px;font-size:17px}
+.tabs .chip+.chip{border-left:0}
+.bar{display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bar>.row{gap:14px}
+.stitle{font-size:clamp(28px,5vw,42px);margin-top:8px}
+.stext{margin:0;max-width:64ch}
+.shelf{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 8px 12px 2px;scrollbar-width:thin}
+.song{flex:none;scroll-snap-align:start;width:150px;min-height:92px;text-align:left;padding:10px 12px;border:var(--b);box-shadow:var(--sh);background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.song[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.song b{font-weight:800;line-height:1.15;font-size:15px}
+.dots{display:flex;gap:3px}
+.dots i{width:12px;height:12px;border:2px solid currentColor;background:transparent}
+.song small{font-size:13px}
+.song.add{box-shadow:none;border-style:dashed;justify-content:center}
+.sh2{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px 20px}
+.ed{justify-self:start}
+.lane{display:flex;gap:8px;overflow-x:auto;padding:16px 2px 6px;scrollbar-width:none;scroll-behavior:smooth}
+.lane::-webkit-scrollbar{display:none}
+.nt{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:.4}
+.nt i{display:grid;place-items:center;width:40px;height:40px;border:var(--b);background:var(--c);color:#000;font-style:normal;font-weight:800;font-size:15px}
+.nt span{font-size:14px;white-space:nowrap}
+.nt.done{opacity:.2}
+.nt.now{opacity:1;transform:translateY(-6px)}
+.nt.now i{box-shadow:4px 4px 0 var(--ink)}
+.nt.now span{font-weight:800}
+.kbwrap{overflow-x:auto;padding:22px 8px 14px 0}
+.kb{position:relative;display:flex;height:clamp(180px,30vw,260px);min-width:100%;border:var(--b);box-shadow:8px 8px 0 var(--ink);background:var(--ink)}
+.k{touch-action:manipulation;transition:transform .08s}
+.w{flex:1 1 0;position:relative;background:var(--white);border-right:3px solid #000;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:12px;gap:6px}
+.w:last-child{border-right:0}
+.b{position:absolute;top:0;height:60%;background:#000;z-index:2;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:8px;gap:4px;border:3px solid #000;border-top:0}
+.k.sc{background:color-mix(in srgb,var(--c) 25%,#fff)}
+.b.sc{background:color-mix(in srgb,var(--c) 45%,#000)}
+.k.in{background:var(--c)}
+.lb{font-weight:800;font-size:16px;line-height:1;color:#000}
+.b .lb{font-size:12px;color:#fff}
+.b.in .lb{color:#000}
+.k:not(.sc):not(.in) .lb{color:#888}
+.rt{font-family:"Archivo Black",sans-serif;font-size:11px;line-height:1;padding:3px 4px;background:#000;color:#fff}
+.b .rt{background:#fff;color:#000}
+.pc{position:absolute;top:8px;min-width:22px;padding:1px 4px;font-size:12px;font-weight:800;line-height:1.3;text-align:center;background:#fff;color:#000;border:2px solid #000}
+.b .pc{top:6px;min-width:18px;font-size:11px;padding:0 3px}
+.k.down{transform:translateY(5px)}
+.k.next{animation:hop .6s steps(2) infinite}
+.k.next::after{content:"";position:absolute;inset:4px;border:4px dashed #000;pointer-events:none}
+.k.wob{animation:wob .3s}
+.pop{position:absolute;left:50%;top:-14px;width:18px;height:18px;margin-left:-9px;background:var(--c);border:3px solid var(--ink);pointer-events:none;animation:pop .7s ease-out forwards;z-index:3}
+@keyframes hop{50%{transform:translateY(-8px)}}
+@keyframes wob{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+@keyframes pop{to{transform:translateY(-70px) rotate(90deg);opacity:0}}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.help{color:var(--mute);margin:14px 0 0;font-size:15px;max-width:80ch}
+.mid{min-height:40px;font-size:14px;color:var(--ink)}
+.mid.on{background:var(--d4);color:#000}
+@media(max-width:600px){.kb{min-width:640px}.controls .btn{flex:1}}
+</style>
+
+<section class="wrap how" id="how" aria-label="How to jam">
+  <h2>How to jam along</h2>
+  <ol class="steps">
+    <li style="--c:var(--d1)"><b>Play the song.</b> <span id="openVid">Open the video in another tab or on your phone.</span></li>
+    <li style="--c:var(--d3)"><b>Find home.</b> Tap the keys marked R. When one sounds settled over the song, that's the key.</li>
+    <li style="--c:var(--d4)"><b>Wander the pentatonic.</b> Move up and down its 5 notes. Short notes, long notes, repeats.</li>
+    <li style="--c:var(--d5)"><b>Add color.</b> Switch to the full scale or blues and try the extra notes.</li>
+  </ol>
+</section>
+<style>
+.how{padding-top:52px}
+.how h2{font-size:clamp(26px,4.4vw,36px)}
+.steps{list-style:none;padding:0;margin:16px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.steps li{border:var(--b);box-shadow:var(--sh);padding:14px 16px 16px;border-top:14px solid var(--c)}
+.steps b{display:block;font-family:"Archivo Black",sans-serif;font-weight:400;font-size:19px}
+</style>
+
+<section class="wrap maker" id="maker" hidden aria-label="Make a song">
+  <form id="mkForm">
+    <h2>Make your own song</h2>
+    <p>Type a tune as scale numbers, like <b>3 2 1 2 3 3 3</b>. Add <b>:2</b> for a long note or <b>:.5</b> for a quick one, <b>1'</b> for the next octave up and <b>5,</b> for one down. Use <b>#4</b> or <b>b7</b> for a note outside the scale. Work a tune out by ear on the keys, then write the numbers down.</p>
+    <label>Song name<input id="mkName" maxlength="40" required placeholder="My song"></label>
+    <label>Notes<textarea id="mkNotes" rows="3" required placeholder="1 1 5 5 6 6 5:2"></textarea></label>
+    <label>Words, one per note (optional)<textarea id="mkWords" rows="2" placeholder="Twin- kle twin- kle lit- tle star"></textarea></label>
+    <p id="mkErr" class="err" aria-live="polite"></p>
+    <div class="row"><button class="btn" style="--c:var(--d4);--fg:#000" type="submit">Save and play</button><button class="btn" type="button" id="mkDel" hidden>Delete</button><button class="btn" type="button" id="mkClose">Close</button></div>
+  </form>
+</section>
+<style>
+.maker form{margin-top:44px;padding:22px;border:var(--b);box-shadow:var(--sh);display:grid;gap:12px}
+.maker h2{font-size:28px}
+.maker p{margin:0}
+.maker label{display:grid;gap:4px;font-weight:800}
+.maker input,.maker textarea{font:inherit;font-size:16px;padding:10px 14px;border:var(--b);background:var(--bg);color:var(--ink);width:100%}
+.err{color:var(--d1);font-weight:800}
+.err:empty{display:none}
+footer{margin-top:60px;border-top:var(--b);padding:16px 0 30px;color:var(--mute);font-size:14px}
+.party{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+.party i{position:absolute;top:-20px;width:14px;height:14px;border:2px solid #000;background:var(--c);animation:fall var(--t) linear forwards}
+@keyframes fall{to{transform:translate(var(--x),110vh) rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--d3);color:#000;border:3px solid #000;box-shadow:5px 5px 0 #000;padding:14px 22px;font-weight:800;z-index:10;max-width:calc(100% - 32px);text-align:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<footer class="wrap">The key comes from AI and published song info, so treat it as a best guess and trust your ears. Practice songs are traditional tunes.</footer>
+
+<script>
+{
+const DEG=['--d1','--d2','--d3','--d4','--d5','--d6','--d7'];
+const MAJ=[0,2,4,5,7,9,11],MIN=[0,2,3,5,7,8,10];
+const IVL={0:'1',1:'♭2',2:'2',3:'♭3',4:'3',5:'4',6:'♭5',7:'5',8:'♭6',9:'6',10:'♭7',11:'7'};
+const SCALES={major:{full:MAJ,pent:[0,2,4,7,9],blues:[0,2,3,4,7,9],bn:3},minor:{full:MIN,pent:[0,3,5,7,10],blues:[0,3,5,6,7,10],bn:6}};
+const NAMES_MAJ=['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'],NAMES_MIN=['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
+const PCOF={C:0,'B#':0,'C#':1,Db:1,D:2,'D#':3,Eb:3,E:4,Fb:4,F:5,'E#':5,'F#':6,Gb:6,G:7,'G#':8,Ab:8,A:9,'A#':10,Bb:10,B:11,Cb:11};
+const SKEYS=[['C',0,60],['G',7,55],['D',2,62],['A',9,57],['E',4,64],['F',5,65],['Bb',10,58],['Eb',3,63]];
+const LET='CDEFGAB',LETPC=[0,2,4,5,7,9,11];
+const SONGS=[
+ {id:'scale',t:'The scale',n:'1 2 3 4 5 6 7 1\':2 7 6 5 4 3 2 1:2',l:'Do Re Mi Fa Sol La Ti Do Ti La Sol Fa Mi Re Do'},
+ {id:'buns',t:'Hot Cross Buns',n:'3 2 1:2 3 2 1:2 1:.5 1:.5 1:.5 1:.5 2:.5 2:.5 2:.5 2:.5 3 2 1:2',l:'Hot cross buns, hot cross buns, one a pen- ny, two a pen- ny, hot cross buns!'},
+ {id:'mary',t:'Mary Had a Little Lamb',n:'3:1.5 2:.5 1 2 3 3 3:2 2 2 2:2 3 5 5:2 3:1.5 2:.5 1 2 3 3 3 3 2 2 3 2 1:4',l:'Ma- ry had a lit- tle lamb, lit- tle lamb, lit- tle lamb. Ma- ry had a lit- tle lamb, its fleece was white as snow.'},
+ {id:'twinkle',t:'Twinkle Twinkle',n:'1 1 5 5 6 6 5:2 4 4 3 3 2 2 1:2 5 5 4 4 3 3 2:2 5 5 4 4 3 3 2:2 1 1 5 5 6 6 5:2 4 4 3 3 2 2 1:2',l:'Twin- kle, twin- kle, lit- tle star, how I won- der what you are. Up a- bove the world so high, like a dia- mond in the sky. Twin- kle, twin- kle, lit- tle star, how I won- der what you are.'},
+ {id:'ode',t:'Ode to Joy',n:'3 3 4 5 5 4 3 2 1 1 2 3 3:1.5 2:.5 2:2 3 3 4 5 5 4 3 2 1 1 2 3 2:1.5 1:.5 1:2',l:'Joy- ful, joy- ful, we a- dore thee, God of glo- ry, Lord of love. Hearts un- fold like flowers be- fore thee, o- pening to the sun a- bove.'},
+ {id:'london',t:'London Bridge',n:'5:1.5 6:.5 5 4 3 4 5:2 2 3 4:2 3 4 5:2 5:1.5 6:.5 5 4 3 4 5:2 2:2 5:2 3 1:2',l:'Lon- don Bridge is fall- ing down, fall- ing down, fall- ing down. Lon- don Bridge is fall- ing down, my fair la- dy.'},
+ {id:'jacques',t:'Are You Sleeping',n:'1 2 3 1 1 2 3 1 3 4 5:2 3 4 5:2 5:.5 6:.5 5:.5 4:.5 3 1 5:.5 6:.5 5:.5 4:.5 3 1 1 5, 1:2 1 5, 1:2',l:'Are you sleep- ing, are you sleep- ing, Bro- ther John, Bro- ther John? Morn- ing bells are ring- ing, morn- ing bells are ring- ing, ding dang dong, ding dang dong.'},
+ {id:'row',t:'Row Your Boat',n:'1:1.5 1:1.5 1 2:.5 3:1.5 3 2:.5 3 4:.5 5:3 1\':.5 1\':.5 1\':.5 5:.5 5:.5 5:.5 3:.5 3:.5 3:.5 1:.5 1:.5 1:.5 5 4:.5 3 2:.5 1:3',l:'Row, row, row your boat gent- ly down the stream. Mer- ri- ly, mer- ri- ly, mer- ri- ly, mer- ri- ly, life is but a dream.'},
+ {id:'farm',t:'Old MacDonald',n:'1 1 1 5, 6, 6, 5,:2 3 3 2 2 1:3 5, 1 1 1 5, 6, 6, 5,:2 3 3 2 2 1:4',l:'Old Mac- Don- ald had a farm, E- I- E- I- O! And on that farm he had a cow, E- I- E- I- O!'},
+ {id:'jingle',t:'Jingle Bells',n:'3 3 3:2 3 3 3:2 3 5 1:1.5 2:.5 3:4 4 4 4:1.5 4:.5 4 3 3 3:.5 3:.5 3 2 2 3 2:2 5:2 3 3 3:2 3 3 3:2 3 5 1:1.5 2:.5 3:4 4 4 4:1.5 4:.5 4 3 3 3:.5 3:.5 5 5 4 2 1:4',l:'Jin- gle bells, jin- gle bells, jin- gle all the way! Oh what fun it is to ride in a one- horse o- pen sleigh, hey! Jin- gle bells, jin- gle bells, jin- gle all the way! Oh what fun it is to ride in a one- horse o- pen sleigh!'},
+ {id:'spider',t:'Itsy Bitsy Spider',n:'5, 1 1 1 2 3:1.5 3:.5 3 2 1 2 3 1:3 3:1.5 3:.5 4 5:2 5 4 3 4 5 3:3 1:1.5 1:.5 2 3:2 3 2 1 2 3 1:3 5, 5, 1 1 1 2 3:1.5 3:.5 3 2 1 2 3 1:3',l:'The it- sy bit- sy spi- der went up the wa- ter spout. Down came the rain and washed the spi- der out. Out came the sun and dried up all the rain, and the it- sy bit- sy spi- der went up the spout a- gain.'},
+ {id:'yankee',t:'Yankee Doodle',n:'1 1 2 3 1 3 2 5, 1 1 2 3 1:2 7,:2 1 1 2 3 4 3 2 1 7, 5, 6, 7, 1:2 1:2',l:'Yan- kee Doo- dle went to town a- ri- ding on a po- ny, stuck a fea- ther in his cap and called it ma- ca- ro- ni.'},
+ {id:'bday',t:'Happy Birthday',n:'5,:.75 5,:.25 6, 5, 1 7,:2 5,:.75 5,:.25 6, 5, 2 1:2 5,:.75 5,:.25 5 3 1 7, 6,:2 4:.75 4:.25 3 1 2 1:3',l:'Hap- py birth- day to you, hap- py birth- day to you, hap- py birth- day dear bud- dy, hap- py birth- day to you!'}
+];
+const TOK=/^([#b]?)([1-7])([',]*)(?::(\d*\.?\d+))?$/;
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+let st={view:'jam',song:'twinkle',key:'C',labels:'num',bpm:100,jam:{pc:0,mode:'major',scale:'pent',song:null}};
+let stars={},mine=[];
+try{stars=JSON.parse(localStorage.getItem('rk-stars')||'{}')}catch(e){}
+try{mine=JSON.parse(localStorage.getItem('rk-songs')||'[]')}catch(e){}
+let mode='idle',idx=0,miss=0,runId=0,notes=[],tonic=60,spell=[],kbMap={},cur={};
+
+/* ---------- music helpers ---------- */
+function spellScale(tName,ivs){const li=LET.indexOf(tName[0]),tpc=PCOF[tName];return ivs.map((iv,d)=>{const L=LET[(li+d)%7],pc=(tpc+iv)%12;let diff=(pc-LETPC[LET.indexOf(L)]+12)%12;if(diff>6)diff-=12;return L+(diff>0?'#'.repeat(diff):'b'.repeat(-diff))})}
+const pretty=s=>s.replace(/([A-G])#/g,'$1♯').replace(/([A-G])b/g,'$1♭');
+const isBlack=m=>[1,3,6,8,10].includes(m%12);
+const sharpN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'],flatN=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const tonicMidi=pc=>{let m=60+pc;if(m>66)m-=12;return m};
+
+/* ---------- sound ---------- */
+let ac;
+function tone(m,dur=.5){
+  try{
+    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(ac.state==='suspended')ac.resume();
+    const t=ac.currentTime,f=440*2**((m-69)/12),g=ac.createGain(),o=ac.createOscillator(),o2=ac.createOscillator(),g2=ac.createGain();
+    o.type='triangle';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;g2.gain.value=.18;
+    const len=Math.max(.5,dur+.35);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+len);
+    o.connect(g);o2.connect(g2);g2.connect(g);g.connect(ac.destination);
+    o.start(t);o2.start(t);o.stop(t+len);o2.stop(t+len);
+  }catch(e){}
+}
+
+/* ---------- keyboard ---------- */
+// info(m) -> {c, sc, inn, root, lb}
+function drawKb(lo,hi,info,keymap){
+  while(isBlack(lo))lo--;while(isBlack(hi))hi++;
+  let nW=0;for(let m=lo;m<=hi;m++)if(!isBlack(m))nW++;
+  const ww=100/nW,pcOf={};for(const c in keymap)pcOf[keymap[c]]=c.toUpperCase();
+  let h='',wi=0;
+  for(let m=lo;m<=hi;m++){
+    const x=info(m),bl=isBlack(m);
+    const cls=`k ${bl?'b':'w'}${x.sc?' sc':''}${x.inn?' in':''}`;
+    const sty=(x.c?`--c:${x.c};`:'')+(bl?`left:calc(${wi*ww}% - ${ww*.32}%);width:${ww*.64}%;`:'');
+    h+=`<button class="${cls}" data-m="${m}" style="${sty}" aria-label="${esc(x.name)}">${x.root?'<span class="rt">R</span>':''}<span class="lb">${esc(x.lb)}</span>${pcOf[m]?`<span class="pc" aria-hidden="true">${esc(pcOf[m])}</span>`:''}</button>`;
+    if(!bl)wi++;
+  }
+  $('kb').innerHTML=h;kbMap=keymap;
+}
+const keyEl=m=>$('kb').querySelector(`[data-m="${m}"]`);
+
+/* ---------- jam view ---------- */
+function jamInfo(){
+  const j=st.jam,S=SCALES[j.mode],ivs=S[j.scale],par=S.full;
+  const tName=(j.mode==='major'?NAMES_MAJ:NAMES_MIN)[j.pc];
+  const sp=spellScale(tName,par);
+  const nameOf=iv=>{const d=par.indexOf(iv);if(d>=0)return sp[d];const up=par.indexOf(iv+1);if(up>=0){const s=sp[up];return s.endsWith('#')?s.slice(0,-1):s+'b'}return (j.mode==='major'?flatN:flatN)[(j.pc+iv)%12]};
+  return {tName,sp,ivs,par,bn:j.scale==='blues'?S.bn:null,nameOf};
+}
+function renderJam(){
+  const j=st.jam,J=jamInfo();tonic=tonicMidi(j.pc);
+  $('tonics').innerHTML=(j.mode==='major'?NAMES_MAJ:NAMES_MIN).map((n,pc)=>`<button class="chip" data-pc="${pc}" aria-pressed="${pc===j.pc}">${pretty(n)}</button>`).join('');
+  for(const b of $('modes').children)b.setAttribute('aria-pressed',String(b.dataset.v===j.mode));
+  for(const b of $('scales').children)b.setAttribute('aria-pressed',String(b.dataset.v===j.scale));
+  const sName={full:`${J.tName} ${j.mode} scale`,pent:`${J.tName} ${j.mode} pentatonic`,blues:`${J.tName} ${j.mode==='major'?'major ':''}blues scale`}[j.scale];
+  $('jTitle').textContent=pretty(sName);
+  const notesTxt=J.ivs.map(iv=>pretty(J.nameOf(iv))).join(' ');
+  const why={
+    pent:`The 5 safest notes for jamming in ${pretty(J.tName)} ${j.mode}. Almost anything you play with them sounds good over the song, so start here.`,
+    full:`All 7 notes the song is built from. The 2 lighter keys are the ones pentatonic leaves out: they add color but can clash, so land on them briefly.`,
+    blues:`The pentatonic plus one spicy blue note, the pink key. Slide through it on the way to a neighbor instead of sitting on it.`}[j.scale];
+  $('jText').textContent=`${notesTxt}. ${why}`;
+  const pentSet=new Set(SCALES[j.mode].pent),fullSet=new Set(J.par);
+  const info=m=>{
+    const iv=((m-tonic)%12+12)%12,inn=J.ivs.includes(iv),d=J.par.indexOf(iv);
+    const c=iv===J.bn?'var(--bn)':d>=0?`var(${DEG[d]})`:null;
+    const sc=j.scale==='full'?fullSet.has(iv):inn;
+    const shown=j.scale==='full'?fullSet.has(iv):inn;
+    const lightFull=j.scale==='full'&&!pentSet.has(iv);
+    return {c,sc,inn:shown&&!lightFull,root:iv===0&&shown,name:pretty(J.nameOf(iv)),lb:shown?(st.labels==='abc'?pretty(J.nameOf(iv)):IVL[iv]):''};
+  };
+  const scaleKeys=[];for(let m=tonic;m<=tonic+24;m++)if(J.ivs.includes(((m-tonic)%12+12)%12))scaleKeys.push(m);
+  const km={};'asdfghjkl;\''.split('').forEach((c,i)=>{if(scaleKeys[i]!=null)km[c]=scaleKeys[i]});
+  drawKb(tonic-1,tonic+24,info,km);cur={scaleKeys};
+  $('help').textContent='R marks home, the note the song keeps coming back to.'+' On a computer, play with the letters shown on the keys (A S D F G H J K L ; \'). They only hit scale notes, so nothing sounds wrong. If they stop working, click anywhere on the keyboard first.';
+}
+
+/* ---------- song view ---------- */
+const all=()=>SONGS.concat(mine.map(s=>({...s,mine:true})));
+const song=()=>all().find(s=>s.id===st.song)||SONGS[3];
+function parse(s){
+  const lyr=(s.l||'').split(/\s+/);
+  return s.n.trim().split(/\s+/).map((tk,i)=>{const m=tk.match(TOK);const d=+m[2]-1,oct=(m[3].match(/'/g)||[]).length-(m[3].match(/,/g)||[]).length,acc=m[1]==='#'?1:m[1]==='b'?-1:0;
+    return {d,acc,midi:tonic+MAJ[d]+acc+12*oct,dur:m[4]?+m[4]:1,w:(lyr[i]||'').replace(/-$/,'')}});
+}
+function renderShelf(){
+  $('shelf').innerHTML=all().map(s=>{
+    const tk=s.n.trim().split(/\s+/).map(t=>t.match(TOK)).filter(Boolean),used=new Set(tk.map(m=>+m[2]-1)),n=new Set(tk.map(m=>m[1]+m[2]+m[3])).size;
+    return `<button class="song" data-id="${esc(s.id)}" aria-pressed="${s.id===st.song}"><b>${esc(s.t)}</b><span class="dots">${DEG.map((c,i)=>`<i style="${used.has(i)?`background:var(${c})`:''}"></i>`).join('')}</span><small>${n} keys ${'★'.repeat(stars[s.id]||0)}</small></button>`}).join('')+`<button class="song add" id="addSong"><b>+ Make a song</b><small>Type your own tune</small></button>`;
+}
+function renderSong(){
+  const k=SKEYS.find(k=>k[0]===st.key)||SKEYS[0];tonic=k[2];spell=spellScale(k[0],MAJ);
+  const s=song();notes=parse(s);
+  const used=new Set(notes.map(n=>n.midi)),extra=new Set(notes.filter(n=>n.acc).map(n=>n.midi)).size;
+  $('title').textContent=s.t;$('edit').hidden=!s.mine;
+  $('sub').textContent=`${used.size} keys to play, `+(extra?`from the ${pretty(spell[0])} major scale plus ${extra} extra`:`all from the ${pretty(spell[0])} major scale`);
+  $('keys').innerHTML=SKEYS.map(k=>`<button class="chip" data-k="${k[0]}" aria-pressed="${k[0]===st.key}">${pretty(k[0])}</button>`).join('');
+  const degOf=m=>MAJ.indexOf(((m-tonic)%12+12)%12);
+  const nm=m=>{const d=degOf(m);return d>=0?pretty(spell[d]):(/b|F/.test(st.key)?flatN:sharpN)[m%12]};
+  $('lane').innerHTML=notes.map((n,i)=>`<div class="nt" id="n${i}" style="--c:${n.acc?'#bbb':`var(${DEG[n.d]})`}"><i>${st.labels==='abc'?nm(n.midi):(n.acc?(n.acc>0?'♯':'♭'):'')+(n.d+1)}</i><span>${esc(n.w)}</span></div>`).join('');
+  const info=m=>{const d=degOf(m),inn=used.has(m);return {c:d>=0?`var(${DEG[d]})`:inn?'#bbb':null,sc:d>=0,inn,root:d===0,name:nm(m),lb:st.labels==='abc'?(d>=0||inn?nm(m):''):(d>=0?String(d+1):'')}};
+  const km={};'asdfghjkl;'.split('').forEach((c,i)=>{km[c]=tonic+MAJ[i%7]+12*Math.floor(i/7)});'zxc'.split('').forEach((c,i)=>{km[c]=tonic-12+MAJ[4+i]});
+  drawKb(Math.min(tonic,...notes.map(n=>n.midi))-1,Math.max(tonic+12,...notes.map(n=>n.midi))+1,info,km);
+  renderShelf();
+  $('help').textContent='Bright keys are the ones this song uses. Light keys are the rest of the scale. R is home.'+' On a computer, play with the letters shown on the keys: A to K is the scale, Z X C go below home.';
+}
+
+/* ---------- render ---------- */
+function renderAll(){
+  stop();
+  const jam=st.view==='jam';
+  $('vJam').setAttribute('aria-pressed',String(jam));$('vSong').setAttribute('aria-pressed',String(!jam));
+  $('jamBar').hidden=!jam;$('songBar').hidden=jam;$('how').hidden=!jam;
+  $('hear').hidden=!jam;$('listen').hidden=jam;$('play').hidden=jam;$('tempo').hidden=false;
+  for(const b of $('labels').children)b.setAttribute('aria-pressed',String(b.dataset.v===st.labels));
+  for(const b of $('tempo').children)b.setAttribute('aria-pressed',String(+b.dataset.v===st.bpm));
+  jam?renderJam():renderSong();
+  setMode('idle');save();
+}
+
+/* ---------- interaction ---------- */
+function flash(m,dur){
+  const el=keyEl(m);if(!el)return;
+  el.classList.add('down');setTimeout(()=>el.classList.remove('down'),Math.min(300,dur*1000));
+  if(el.classList.contains('sc')){const p=document.createElement('span');p.className='pop';el.appendChild(p);setTimeout(()=>p.remove(),700)}
+}
+function press(m){
+  tone(m,.5);flash(m,.3);
+  if(mode!=='play')return;
+  if(m===notes[idx].midi){idx++;show();if(idx>=notes.length)finish()}
+  else{miss++;const el=keyEl(m);if(el){el.classList.remove('wob');void el.offsetWidth;el.classList.add('wob')}}
+}
+function show(){
+  document.querySelectorAll('.k.next').forEach(e=>e.classList.remove('next'));
+  [...$('lane').children].forEach((e,i)=>{e.classList.toggle('done',i<idx);e.classList.toggle('now',i===idx)});
+  const c=$('n'+idx);if(c){const ln=$('lane');ln.scrollTo({left:c.offsetLeft-ln.clientWidth/2+c.clientWidth/2})}
+  if(mode==='play'&&notes[idx]){const el=keyEl(notes[idx].midi);if(el){el.classList.add('next');const w=$('kbwrap');if(w.scrollWidth>w.clientWidth)w.scrollTo({left:el.offsetLeft-w.clientWidth/2,behavior:'smooth'})}}
+}
+function setMode(m){
+  mode=m;
+  $('listen').textContent=m==='listen'?'Stop':'Listen';$('play').textContent=m==='play'?'Stop':'Play along';$('hear').textContent=m==='hear'?'Stop':'Hear the scale';
+  $('hint').hidden=m!=='play';
+  if(m==='idle'&&st.view==='song'){idx=-1;show();idx=0}
+}
+function stop(){runId++;setMode('idle')}
+async function run(seq,m){
+  const my=++runId;setMode(m);const beat=60/st.bpm;
+  for(let i=0;i<seq.length;i++){
+    if(my!==runId)return;
+    if(m==='listen'){idx=i;show()}
+    const n=seq[i];tone(n.midi,n.dur*beat);flash(n.midi,n.dur*beat);
+    await new Promise(r=>setTimeout(r,n.dur*beat*1000));
+  }
+  if(my===runId)setMode('idle');
+}
+function hearScale(){
+  const up=cur.scaleKeys.filter(m=>m<=tonic+12);
+  run(up.concat(up.slice(0,-1).reverse()).map((m,i,a)=>({midi:m,dur:i===a.length-1||i===up.length-1?1.5:.6})),'hear');
+}
+function finish(){
+  const s=song(),sc=miss<=1?3:miss<=4?2:1;
+  stars[s.id]=Math.max(stars[s.id]||0,sc);try{localStorage.setItem('rk-stars',JSON.stringify(stars))}catch(e){}
+  setMode('idle');renderShelf();
+  const p=document.createElement('div');p.className='party';
+  p.innerHTML=Array.from({length:60},(_,i)=>`<i style="left:${Math.random()*100}%;--c:var(${DEG[i%7]});--t:${1.6+Math.random()*1.6}s;--x:${(Math.random()-.5)*160}px;animation-delay:${Math.random()*.5}s"></i>`).join('');
+  document.body.appendChild(p);setTimeout(()=>p.remove(),3800);
+  const t=document.createElement('div');t.className='toast';t.textContent=`${'★'.repeat(sc)} ${s.t} done, all from the ${pretty(spell[0])} major scale.`;
+  document.body.appendChild(t);setTimeout(()=>t.remove(),4200);
+}
+const FIELDS=['q','mkName','mkNotes','mkWords'];
+function save(){window.claude?.hot?.snapshot?.(()=>({...st,f:Object.fromEntries(FIELDS.map(i=>[i,$(i).value]))}))}
+addEventListener('input',save,true);
+
+$('vJam').addEventListener('click',()=>{st.view='jam';renderAll()});
+$('vSong').addEventListener('click',()=>{st.view='song';renderAll()});
+$('tonics').addEventListener('click',e=>{const b=e.target.closest('[data-pc]');if(b){st.jam.pc=+b.dataset.pc;renderAll()}});
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.jam.mode=b.dataset.v;renderAll()}});
+$('scales').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.jam.scale=b.dataset.v;renderAll()}});
+$('shelf').addEventListener('click',e=>{if(e.target.closest('#addSong'))return openMaker();const b=e.target.closest('.song[data-id]');if(b){st.song=b.dataset.id;renderAll()}});
+$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.key=b.dataset.k;renderAll()}});
+$('tempo').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.bpm=+b.dataset.v;for(const x of $('tempo').children)x.setAttribute('aria-pressed',String(x===b));save()}});
+$('labels').addEventListener('click',e=>{const b=e.target.closest('button');if(b){st.labels=b.dataset.v;renderAll()}});
+$('listen').addEventListener('click',()=>mode==='listen'?stop():run(notes,'listen'));
+$('play').addEventListener('click',()=>{if(mode==='play')return stop();runId++;idx=0;miss=0;setMode('play');show()});
+$('hear').addEventListener('click',()=>mode==='hear'?stop():hearScale());
+$('hint').addEventListener('click',()=>{const n=notes[idx];if(n){tone(n.midi,.6);flash(n.midi,.3)}});
+$('kb').addEventListener('pointerdown',e=>{const k=e.target.closest('.k');if(k){e.preventDefault();press(+k.dataset.m)}});
+$('kb').addEventListener('keydown',e=>{const k=e.target.closest('.k');if(k&&(e.key==='Enter'||e.key===' ')){e.preventDefault();press(+k.dataset.m)}});
+for(const id of ['q','mkName'])$(id).addEventListener('keydown',e=>{if(e.key==='Escape')e.target.blur()});
+$('kb').addEventListener('pointerdown',()=>{const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName))a.blur()},true);
+addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;const m=kbMap[e.key.toLowerCase()];if(m!=null){e.preventDefault();press(m)}});
+
+/* ---------- AI key finder ---------- */
+const FN_URL='https://wfxnpapgnsrxgstvyubp.supabase.co/functions/v1/find-key';
+function ytId(s){const m=s.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/)|youtu\.be\/)([\w-]{11})/i);return m?m[1]:null}
+let samp=null;(async()=>{try{samp=await window.claude?.use?.('sample')}catch(e){}})();
+function msg(t,loading){$('fMsg').innerHTML=(loading?'<span class="load"></span>':'')+esc(t)}
+$('fForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const q=$('q').value.trim();if(!q)return msg('Paste a YouTube link or type a song and artist.');
+  const yt=ytId(q);
+  if(!samp&&window.claude?.use){try{samp=await window.claude.use('sample')}catch(e){}}
+  $('fBtn').disabled=true;msg(yt?'Looking up the video and its key…':'Looking up the song\'s key…',true);
+  if(!samp){ // outside Claude: ask our own Supabase function
+    try{
+      const res=await fetch(FN_URL,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q})});
+      const r=await res.json().catch(()=>({}));
+      if(res.status===429)msg(r.error==='daily_limit'?'The key finder hit today\'s search limit. Pick the key yourself below, or try tomorrow.':'The AI is busy right now. Try again in a minute.');
+      else if(!res.ok)msg(r.error==='no_api_key'?'The key finder isn\'t switched on yet (no API key). Pick the key yourself below.':'Something went wrong finding the key. Try the song name and artist instead.');
+      else showResult(r,q,yt,true);
+    }catch(e){msg('Couldn\'t reach the key finder. Check your internet, or pick the key yourself below.')}
+    finally{$('fBtn').disabled=false}
+    return;
+  }
+  let lim={};try{lim=await samp.limits()}catch(e){}
+  const prompt=`You help a young teen jam along to songs on a piano. They entered: """${q.slice(0,300)}"""
+${yt?`This is a YouTube video with id ${yt}. You cannot open videos, so search the web for "${yt}" and the link to find the video's title and which song it is.`:'This should be a song title, maybe with the artist.'}
+Find the key the song is commonly published in (for example on Tunebat, SongBPM, Hooktheory or sheet music sites). If the input isn't a song, or you can't tell which song it is, set is_song to false and explain briefly in note.
+Reply with JSON only, no prose:
+{"is_song":true,"title":"song title","artist":"artist","tonic":"one of C C# Db D D# Eb E F F# Gb G G# Ab A A# Bb B","mode":"major or minor","confidence":"high or medium or low","note":"one short sentence for a 13-year-old about the key or mood, no lyrics","sources":[{"title":"page title","url":"https://..."}]}`;
+  try{
+    const r=await samp.json(prompt,{webSearch:!!lim.webSearch,modelTier:'default'});
+    showResult(r,q,yt,!!lim.webSearch);
+  }catch(err){
+    msg(err&&err.code==='rate_limited'?'The AI is busy right now. Try again in a minute, or pick the key yourself below.':err&&err.code==='not_granted'?'The AI helper isn\'t switched on here. You can still pick the key yourself below.':'Something went wrong finding the key. Try the song name and artist instead.');
+  }finally{$('fBtn').disabled=false}
+});
+function showResult(r,q,yt,searched){
+  if(!r||typeof r!=='object'||!r.is_song||!(String(r.tonic) in PCOF)){
+    $('res').hidden=true;
+    return msg((r&&typeof r.note==='string'&&r.note.slice(0,200))||'I couldn\'t tell which song that is. Try typing the song name and artist.');
+  }
+  msg('');
+  const pc=PCOF[String(r.tonic)],md=r.mode==='minor'?'minor':'major';
+  st.jam={...st.jam,pc,mode:md,scale:'pent',song:{t:String(r.title||'').slice(0,80),a:String(r.artist||'').slice(0,60),yt,q}};
+  st.view='jam';
+  $('res').hidden=false;
+  $('rSong').textContent=[r.title,r.artist].filter(Boolean).map(x=>String(x).slice(0,80)).join(' · ');
+  $('rKey').textContent=pretty(`${(md==='major'?NAMES_MAJ:NAMES_MIN)[pc]} ${md}`);
+  const cf=['high','medium','low'].includes(r.confidence)?r.confidence:'low';
+  $('rConf').textContent=`Best guess · ${cf} confidence`;
+  $('rNote').textContent=(typeof r.note==='string'?r.note.slice(0,240)+' ':'')+'Sounds off? Change the key below until R feels like home.';
+  const src=$('rSrc');src.textContent=searched?'':'Answered from memory, no web search.';
+  (Array.isArray(r.sources)?r.sources:[]).slice(0,4).forEach(s=>{if(s&&typeof s.url==='string'&&/^https:\/\//.test(s.url)){const a=document.createElement('a');a.href=s.url;a.target='_blank';a.rel='noopener';a.textContent=String(s.title||new URL(s.url).hostname).slice(0,60);src.appendChild(a)}});
+  setVid();renderAll();$('q').blur();
+  $('jamBar').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function ytLink(s){return s.yt?'https://www.youtube.com/watch?v='+s.yt:'https://www.youtube.com/results?search_query='+encodeURIComponent([s.t,s.a].filter(Boolean).join(' ')||s.q||'')}
+function setVid(){
+  const s=st.jam.song,o=$('openVid');
+  if(s){$('rYt').href=ytLink(s);$('rYt').textContent=s.yt?'Play it on YouTube':'Find it on YouTube'}
+  if(s){o.textContent='';const a=document.createElement('a');a.href=ytLink(s);a.target='_blank';a.rel='noopener';a.textContent=s.yt?'Open the video':'Find the song on YouTube';o.append(a,' in another tab or on your phone, and turn it up.')}
+  else o.textContent='Open the video in another tab or on your phone.';
+}
+
+/* ---------- MIDI ---------- */
+function fromMidi(m){
+  const want=mode==='play'&&notes[idx];
+  if(want&&((m-want.midi)%12+12)%12===0)m=want.midi;
+  else{const ks=[...$('kb').children].map(k=>+k.dataset.m),lo=Math.min(...ks),hi=Math.max(...ks);while(m<lo)m+=12;while(m>hi)m-=12}
+  press(m);
+}
+let midiOn=false;
+$('midi').addEventListener('click',async()=>{
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}
+  const s=$('midiSt');if(midiOn)return;
+  if(!navigator.requestMIDIAccess){s.textContent='This browser can\'t talk to MIDI keyboards. Try Chrome or Edge on a computer.';return}
+  try{
+    const acc=await navigator.requestMIDIAccess();
+    const hook=()=>{const n=[];acc.inputs.forEach(inp=>{n.push(inp.name||'Keyboard');inp.onmidimessage=e=>{const [a,b,c]=e.data;if((a&0xf0)===0x90&&c>0)fromMidi(b)}});
+      s.textContent=n.length?`Connected: ${n.join(', ')}.`:'No MIDI keyboard found yet. Plug one in and it connects by itself.';
+      $('midi').classList.toggle('on',n.length>0);$('midi').textContent=n.length?'MIDI keyboard on':'Waiting for a MIDI keyboard'};
+    acc.onstatechange=hook;hook();midiOn=true;
+  }catch(e){s.textContent='MIDI is blocked in this window. Open the Rainbow Keys file in Chrome on a computer to use a MIDI keyboard.'}
+});
+
+/* ---------- song maker ---------- */
+let editing=null;
+function openMaker(s){
+  editing=s||null;$('maker').hidden=false;
+  $('mkName').value=s?s.t:'';$('mkNotes').value=s?s.n:'';$('mkWords').value=s?s.l:'';$('mkErr').textContent='';$('mkDel').hidden=!s;
+  $('maker').scrollIntoView({behavior:'smooth',block:'start'});$('mkName').focus({preventScroll:true});
+}
+const keep=()=>{try{localStorage.setItem('rk-songs',JSON.stringify(mine))}catch(e){}};
+$('edit').addEventListener('click',()=>openMaker(song()));
+$('mkClose').addEventListener('click',()=>{$('maker').hidden=true});
+$('mkDel').addEventListener('click',()=>{if(!editing)return;mine=mine.filter(s=>s.id!==editing.id);keep();st.song='twinkle';$('maker').hidden=true;renderAll()});
+$('mkForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=$('mkName').value.trim(),n=$('mkNotes').value.trim().split(/\s+/).join(' '),l=$('mkWords').value.trim();
+  if(!t||!n){$('mkErr').textContent='Give your song a name and some notes.';return}
+  const bad=n.split(' ').filter(x=>!TOK.test(x));
+  if(bad.length){$('mkErr').textContent=`These don't look like notes yet: ${bad.slice(0,5).join(' ')}. Use numbers 1 to 7.`;return}
+  const s={id:editing?editing.id:'my'+Date.now(),t,n,l};
+  mine=mine.filter(x=>x.id!==s.id).concat(s);keep();st.song=s.id;st.view='song';$('maker').hidden=true;renderAll();
+  $('songBar').scrollIntoView({behavior:'smooth',block:'start'});
+});
+
+function start(d){if(d&&d.view){const {f,...rest}=d;st={...st,...rest,jam:{...st.jam,...(rest.jam||{})}};if(f)FIELDS.forEach(i=>{if(typeof f[i]==='string'&&!$(i).value)$(i).value=f[i]})}setVid();renderAll()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+
+</body>
+</html>
